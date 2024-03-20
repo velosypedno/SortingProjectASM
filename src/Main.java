@@ -2,12 +2,30 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        String substring = "aa";
-        String line = "abaaba";
-        System.out.println(atIndexSubstring(line, substring, 2));
-        System.out.println(atIndexSubstring(line, substring, 3));
+        Pair[] pairs = new Pair[100];
+        String substring = args[0];
+        int substringLength = substring.length();
+        String line = "";
+        Scanner scanner = new Scanner(System.in);
 
+        int index = 0;
 
+        while (scanner.hasNextLine()) {
+            line = scanner.nextLine();
+            int lineLength = line.length();
+            int i = 0;
+            int counter = 0;
+            while (i + substringLength <= lineLength) {
+                if (atIndexSubstring(line, substring, i)) {
+                    i += substringLength;
+                    counter++;
+                } else {
+                    i++;
+                }
+            }
+            pairs[index] = new Pair(counter, index);
+            index++;
+        }
     }
 
     private static boolean atIndexSubstring(String string, String substring, int index) {

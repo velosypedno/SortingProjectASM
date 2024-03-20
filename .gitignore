@@ -4,6 +4,8 @@ out/
 !**/src/test/**/out/
 .idea
 ProjectASM1.iml
+*.class
+*.txt
 
 ### Eclipse ###
 .apt_generated
