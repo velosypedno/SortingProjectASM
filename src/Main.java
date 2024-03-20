@@ -26,6 +26,27 @@ public class Main {
             pairs[index] = new Pair(counter, index);
             index++;
         }
+        index--;
+
+        boolean isSwapped = true;
+
+        while (isSwapped) {
+            isSwapped = false;
+            for (int i = 0; i < index; i++) {
+                if (pairs[i].arg1 > pairs[i+1].arg1) {
+                    Pair temp = pairs[i];
+                    pairs[i] = pairs[i+1];
+                    pairs[i+1] = temp;
+                    isSwapped = true;
+                }
+            }
+        }
+
+
+        for (Pair pair : pairs) {
+            if (pair == null) break;
+            System.out.println(pair.arg1 + " " + pair.arg2);
+        }
     }
 
     private static boolean atIndexSubstring(String string, String substring, int index) {
