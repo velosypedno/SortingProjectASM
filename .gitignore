@@ -4,8 +4,6 @@ out/
 !**/src/test/**/out/
 .idea
 ProjectASM1.iml
-*.class
-*.txt
 
 ### Eclipse ###
 .apt_generated
@@ -31,3 +29,11 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### also ###
+*.class
+*.txt
+*.OBJ
+*.MAP
+asm/tasm
+*.exe
