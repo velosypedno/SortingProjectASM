@@ -37,3 +37,5 @@ bin/
 *.MAP
 asm/tasm
 *.exe
+*.TR
+*.TD
