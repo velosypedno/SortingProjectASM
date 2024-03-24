@@ -9,6 +9,10 @@ CommandTail EQU 0082h
 arrayNumberANDIndex dw 100 dup (0)
 
 indexOfArray db 0 
+startIndexToSort db 2
+innerIndexToSort db 0
+innerIndexNeighborSell db 0
+isSwapped db 1
 
 substring db 129 dup (0)
 substringLength dw 0
@@ -87,7 +91,7 @@ readChar:
 
 isEndOfLine:
     cmp ax, 0
-    je exit
+    je exitRead
     mov si, dx
     cmp byte ptr [si], 0Ah
     je endOfLine
@@ -132,7 +136,7 @@ incDX:
     inc word ptr [lineLength]
     jmp readChar
 
-exit:
+exitRead:
     lea bx, substring
     push bx ; first, adress of substring, let 15000
 
@@ -158,9 +162,11 @@ exit:
 
     mov word ptr [si], bx
 
+    inc byte ptr [indexOfArray]
+    inc byte ptr [indexOfArray]
 
-    mov ax, 4C00h
-    int 21h
+    jmp sort
+    
 
 
 
@@ -244,6 +250,62 @@ atIndexSubstring PROC
         ret
 atIndexSubstring ENDP
 
+
+sort:
+    cmp byte ptr [isSwapped], 0
+    je endSort
+    mov byte ptr [isSwapped], 0
+
+    push word ptr [startIndexToSort]
+    innerSortLoop:
+
+    mov al, byte ptr [startIndexToSort]
+
+    cmp al, byte ptr [indexOfArray]
+    jae endOfInnerSortLoop
+
+    ; si - [i]
+    xor bx, bx
+    mov bl, al
+    mov si, bx
+    mov dx, offset arrayNumberANDIndex
+    add si, dx
+
+    ; di - [i-1]
+    mov di, si
+    dec di
+    dec di
+
+    ; cx, dx
+
+    mov cx, word ptr [si] ; [i]
+    mov dx, word ptr [di] ; [i-1]
+    cmp cl, dl 
+    jae notSwap
+        xchg cx, dx
+        mov byte ptr [isSwapped], 1
+    notSwap:
+        mov word ptr [si], cx
+        mov word ptr [di], dx
+
+        inc byte ptr [startIndexToSort]
+        inc byte ptr [startIndexToSort]
+        add si, 2
+        add di, 2
+
+        jmp innerSortLoop
+
+    endOfInnerSortLoop:
+        pop ax
+        inc al
+        inc al
+        mov byte ptr [startIndexToSort], al
+        jmp sort
+
+
+endSort:
+    mov ax, 4C00h
+    int 21h
 
 end init
 
