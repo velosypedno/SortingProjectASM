@@ -6,12 +6,33 @@ TailLen EQU 0080h
 CommandTail EQU 0082h
 
 .data
+arrayNumberANDIndex dw 100 dup (0)
+
+indexOfArray db 0 
+
 substring db 129 dup (0)
-substringLength db 0
+substringLength dw 0
 bufferForLine db 256 dup (0)
 isNeedToCheckFor0Ah db 0
-lineLength db 0
+lineLength dw 0
 isEOF db 0
+
+; countNumberOFSubstrings proc local variables
+indexAtLine dw 0
+sumOfIndexAtLineAndSubstringLength dw 0
+numberOfSubstrings dw 0
+
+localLineLength dw 0
+localAdressBufferForLine dw 0
+localSubstringLength dw 0
+localSubstringAdress dw 0
+
+
+; atIndexSubstring proc local variables
+localFirstIndexAtLineToCompareAtIndexSubstringPROC dw 0
+localSubstringLengthAtIndexSubstringPROC dw 0
+localSubstringAdressAtIndexSubstringPROC dw 0
+localAdressToReturnFromAtIndexSubstringProc dw 0
 
 .code
 
@@ -30,7 +51,7 @@ getSubstringLength:
 getSubstring:
     cld 
     xor cx, cx
-    mov cl, byte ptr es:[substringLength]
+    mov cx, word ptr es:[substringLength]
     mov si, CommandTail
     lea di, substring
     rep movsb
@@ -41,7 +62,7 @@ setDataSegmentRegister:
 
 prepareForReading:
     lea dx, bufferForLine    
-    mov byte ptr [lineLength], 0
+    mov word ptr [lineLength], 0
 
 checkFor0AhAfter0Dh:
     cmp byte ptr [isNeedToCheckFor0Ah], 0
@@ -56,8 +77,7 @@ checkFor0AhAfter0Dh:
     cmp byte ptr [si], 0Ah
     je readChar
     inc dx
-    inc byte ptr [lineLength]
-
+    inc word ptr [lineLength]
 
 readChar:
     mov ah, 3fh
@@ -77,25 +97,153 @@ isEndOfLine:
     jmp endOfLine
 
 endOfLine:
-    mov ah, 2
-    mov dl, byte ptr [lineLength]
-    add dl, 48
-    int 21h
+    lea bx, substring
+    push bx ; first, adress of substring, let 15000
+
+    push word ptr [substringLength] ; second, length of substring, let 2
+
+    lea bx, bufferForLine
+    push bx ; third, adress of line, let 16000
+
+    push word ptr [lineLength] ; fourth, length of line, let 10
+    call countNumberOFSubstrings
+    pop bx 
+
+    xor ax, ax
+    mov al, byte ptr [indexOfArray]
+    shr al, 1
+    
+    mov bh, al
+
+    mov si, offset arrayNumberANDIndex
+    xor ax, ax
+    mov al, byte ptr [indexOfArray]
+    add si, ax
+
+    mov word ptr [si], bx
+
+    inc byte ptr [indexOfArray]
+    inc byte ptr [indexOfArray]
+
     jmp prepareForReading
 
 incDX:
     inc dx
-    inc byte ptr [lineLength]
+    inc word ptr [lineLength]
     jmp readChar
 
 exit:
-    mov ah, 2
-    mov dl, byte ptr [lineLength]
-    add dl, 48
-    int 21h
+    lea bx, substring
+    push bx ; first, adress of substring, let 15000
+
+    push word ptr [substringLength] ; second, length of substring, let 2
+
+    lea bx, bufferForLine
+    push bx ; third, adress of line, let 16000
+
+    push word ptr [lineLength] ; fourth, length of line, let 10
+    call countNumberOFSubstrings
+    pop bx 
+
+    xor ax, ax
+    mov al, byte ptr [indexOfArray]
+    shr al, 1
+    
+    mov bh, al
+
+    mov si, offset arrayNumberANDIndex
+    xor ax, ax
+    mov al, byte ptr [indexOfArray]
+    add si, ax
+
+    mov word ptr [si], bx
+
 
     mov ax, 4C00h
     int 21h
+
+
+
+countNumberOFSubstrings PROC
+    pop bx ; save return adress
+    pop word ptr [localLineLength] ; get fourth argument, 10
+    pop word ptr [localAdressBufferForLine] ; get third argument, 16000
+    pop word ptr [localSubstringLength] ; get second argument, 2
+    pop word ptr [localSubstringAdress] ; get first argument, 15000
+
+    mov word ptr [indexAtLine], 0 ; 0
+    mov word ptr [sumOfIndexAtLineAndSubstringLength], 0 ; 0
+    mov byte ptr [numberOfSubstrings], 0 ; 0
+
+    iterationOfloop:
+        mov ax, word ptr [indexAtLine]
+        add ax, word ptr [localAdressBufferForLine]
+        mov word ptr [sumOfIndexAtLineAndSubstringLength], ax
+        
+
+        mov ax, word ptr [localSubstringLength]
+        add word ptr [sumOfIndexAtLineAndSubstringLength], ax ; 16002
+
+        mov ax, word ptr [localLineLength] ; 10
+        add ax, word ptr [localAdressBufferForLine] ; 16010
+
+
+
+        cmp word ptr [sumOfIndexAtLineAndSubstringLength], ax ; 16002 : 16010 
+        ja exitCountNumberOfSubstringsProc ; false
+            
+            mov ax, word ptr [indexAtLine]
+            add ax, word ptr [localAdressBufferForLine]
+            push ax ; first argument, index at line to start to compare from
+
+            push word ptr [localSubstringAdress] ; second argument, adress of substring to compare with
+
+            push word ptr [localSubstringLength] ; third argument, length of the substring
+            call atIndexSubstring ; result in ax
+
+            pop ax ; if substring is present: 1 else: 0
+            cmp ax, 0
+            je ifSubstringAtIndexIs
+            inc word ptr [indexAtLine]
+            jmp iterationOfloop
+
+            ifSubstringAtIndexIs:
+                mov ax, word ptr [localSubstringLength]
+                add word ptr [indexAtLine], ax
+                inc word ptr [numberOfSubstrings]
+                jmp iterationOfloop
+
+
+    exitCountNumberOfSubstringsProc:
+        push word ptr [numberOfSubstrings] 
+        push bx
+        ret
+
+countNumberOFSubstrings ENDP
+
+atIndexSubstring PROC
+    pop word ptr [localAdressToReturnFromAtIndexSubstringProc]
+    pop word ptr [localSubstringLengthAtIndexSubstringPROC] ; third argument
+    pop word ptr [localSubstringAdressAtIndexSubstringPROC] ; second argument
+    pop word ptr [localFirstIndexAtLineToCompareAtIndexSubstringPROC] ; first argument
+
+    mov cx, word ptr [localSubstringLengthAtIndexSubstringPROC]
+    mov si, word ptr [localFirstIndexAtLineToCompareAtIndexSubstringPROC]
+    mov di, word ptr [localSubstringAdressAtIndexSubstringPROC]
+
+    repe cmpsb 
+    jnz substringIsNotPresent
+        push 0
+        jmp exitAtIndexSubstring
+
+    substringIsNotPresent:
+        push 1
+
+    exitAtIndexSubstring:
+        push word ptr [localAdressToReturnFromAtIndexSubstringProc]
+        ret
+atIndexSubstring ENDP
+
 
 end init
 

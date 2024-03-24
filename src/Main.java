@@ -8,31 +8,31 @@ public class Main {
         String line = "";
         Scanner scanner = new Scanner(System.in);
 
-        int index = 0;
+        int pairIndex = 0;
 
         while (scanner.hasNextLine()) {
             line = scanner.nextLine();
             int lineLength = line.length();
-            int i = 0;
+            int indexArLine = 0;
             int counter = 0;
-            while (i + substringLength <= lineLength) {
-                if (atIndexSubstring(line, substring, i)) {
-                    i += substringLength;
+            while (indexArLine + substringLength <= lineLength) {
+                if (atIndexSubstring(line, substring, indexArLine)) {
+                    indexArLine += substringLength;
                     counter++;
                 } else {
-                    i++;
+                    indexArLine++;
                 }
             }
-            pairs[index] = new Pair(counter, index);
-            index++;
+            pairs[pairIndex] = new Pair(counter, pairIndex);
+            pairIndex++;
         }
-        index--;
+        pairIndex--;
 
         boolean isSwapped = true;
 
         while (isSwapped) {
             isSwapped = false;
-            for (int i = 0; i < index; i++) {
+            for (int i = 0; i < pairIndex; i++) {
                 if (pairs[i].arg1 > pairs[i+1].arg1) {
                     Pair temp = pairs[i];
                     pairs[i] = pairs[i+1];
