@@ -8,10 +8,10 @@ CommandTail EQU 0082h
 .data
 arrayNumberANDIndex dw 100 dup (0)
 
-indexOfArray db 0 
-startIndexToSort db 2
-innerIndexToSort db 0
-innerIndexNeighborSell db 0
+indexOfArray dw 0 
+startIndexToSort dw 4
+innerIndexToSort dw 0
+innerIndexNeighborSell dw 0
 isSwapped db 1
 
 substring db 129 dup (0)
@@ -113,21 +113,21 @@ endOfLine:
     call countNumberOFSubstrings
     pop bx 
 
-    xor ax, ax
-    mov al, byte ptr [indexOfArray]
-    shr al, 1
-    
-    mov bh, al
-
     mov si, offset arrayNumberANDIndex
-    xor ax, ax
-    mov al, byte ptr [indexOfArray]
+    mov ax, word ptr [indexOfArray]
     add si, ax
 
     mov word ptr [si], bx
+    inc si
+    inc si
 
-    inc byte ptr [indexOfArray]
-    inc byte ptr [indexOfArray]
+    shr ax, 2
+    mov word ptr [si], ax
+
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
 
     jmp prepareForReading
 
@@ -149,21 +149,21 @@ exitRead:
     call countNumberOFSubstrings
     pop bx 
 
-    xor ax, ax
-    mov al, byte ptr [indexOfArray]
-    shr al, 1
-    
-    mov bh, al
-
     mov si, offset arrayNumberANDIndex
-    xor ax, ax
-    mov al, byte ptr [indexOfArray]
+    mov ax, word ptr [indexOfArray]
     add si, ax
 
     mov word ptr [si], bx
+    inc si
+    inc si
 
-    inc byte ptr [indexOfArray]
-    inc byte ptr [indexOfArray]
+    shr ax, 2
+    mov word ptr [si], ax
+
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
+    inc word ptr [indexOfArray]
 
     jmp sort
     
@@ -259,15 +259,13 @@ sort:
     push word ptr [startIndexToSort]
     innerSortLoop:
 
-    mov al, byte ptr [startIndexToSort]
+    mov ax, word ptr [startIndexToSort]
 
-    cmp al, byte ptr [indexOfArray]
+    cmp ax, word ptr [indexOfArray]
     jae endOfInnerSortLoop
 
     ; si - [i]
-    xor bx, bx
-    mov bl, al
-    mov si, bx
+    mov si, ax
     mov dx, offset arrayNumberANDIndex
     add si, dx
 
@@ -275,21 +273,33 @@ sort:
     mov di, si
     dec di
     dec di
-
-    ; cx, dx
+    dec di
+    dec di
 
     mov cx, word ptr [si] ; [i]
     mov dx, word ptr [di] ; [i-1]
-    cmp cl, dl 
+    cmp cx, dx 
     jae notSwap
         xchg cx, dx
         mov byte ptr [isSwapped], 1
-    notSwap:
         mov word ptr [si], cx
         mov word ptr [di], dx
 
-        inc byte ptr [startIndexToSort]
-        inc byte ptr [startIndexToSort]
+        add si, 2
+        add di, 2
+        mov cx, word ptr [si] ; [i]
+        mov dx, word ptr [di] ; [i-1]
+        xchg cx, dx
+        mov word ptr [si], cx
+        mov word ptr [di], dx
+
+
+    notSwap:
+        inc word ptr [startIndexToSort]
+        inc word ptr [startIndexToSort]
+        inc word ptr [startIndexToSort]
+        inc word ptr [startIndexToSort]
+
         add si, 2
         add di, 2
 
@@ -297,9 +307,12 @@ sort:
 
     endOfInnerSortLoop:
         pop ax
-        inc al
-        inc al
-        mov byte ptr [startIndexToSort], al
+        inc ax
+        inc ax
+        inc ax
+        inc ax
+
+        mov word ptr [startIndexToSort], ax
         jmp sort
 
 
