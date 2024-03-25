@@ -20,6 +20,7 @@ bufferForLine db 256 dup (0)
 isNeedToCheckFor0Ah db 0
 lineLength dw 0
 isEOF db 0
+toPrintODh0Ah dw 0
 
 ; countNumberOFSubstrings proc local variables
 indexAtLine dw 0
@@ -37,6 +38,12 @@ localFirstIndexAtLineToCompareAtIndexSubstringPROC dw 0
 localSubstringLengthAtIndexSubstringPROC dw 0
 localSubstringAdressAtIndexSubstringPROC dw 0
 localAdressToReturnFromAtIndexSubstringProc dw 0
+
+; printInt proc local variables
+localReturnAdressPrintIntPROC dw 0
+localIntValuePrintIntPROC dw 0
+ten db 10
+modBuffer dw 0
 
 .code
 
@@ -250,25 +257,78 @@ atIndexSubstring PROC
         ret
 atIndexSubstring ENDP
 
+printInt PROC
+    pop word ptr [localReturnAdressPrintIntPROC]
+    pop word ptr [localIntValuePrintIntPROC]
+
+    push ax
+    push bx
+    push cx
+    push dx
+
+    push '!'
+
+    cmp word ptr [localIntValuePrintIntPROC], 0 
+    jne repeatDivision
+
+    push 0
+    jmp endOfDivision
+
+    repeatDivision:
+        mov cx, word ptr [localIntValuePrintIntPROC]
+        mov ax, cx
+        div byte ptr [ten]
+        xor cx, cx
+        mov cl, al
+        mov word ptr [localIntValuePrintIntPROC], cx
+        mov al, ah
+        xor ah, ah
+        cmp word ptr [localIntValuePrintIntPROC], 0
+        jne notZero
+        cmp ax, 0 
+        jne notZero
+        jmp endOfDivision
+
+    notZero:
+        push ax
+        jmp repeatDivision
+
+    endOfDivision:
+        pop ax
+        cmp al, '!'
+        je endOfPrintIntProc
+        mov dl, al
+        add dl, '0'
+        mov ah, 2
+        int 21h
+        jmp endOfDivision
+
+    endOfPrintIntProc:
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+
+        push word ptr [localReturnAdressPrintIntPROC]
+        ret
+
+printInt ENDP
+
 
 sort:
     cmp byte ptr [isSwapped], 0
     je endSort
     mov byte ptr [isSwapped], 0
 
-    push word ptr [startIndexToSort]
+    mov si, word ptr [startIndexToSort]
+    add si, offset arrayNumberANDIndex
+
     innerSortLoop:
 
-    mov ax, word ptr [startIndexToSort]
-
-    cmp ax, word ptr [indexOfArray]
+    cmp si, word ptr [indexOfArray]
     jae endOfInnerSortLoop
 
     ; si - [i]
-    mov si, ax
-    mov dx, offset arrayNumberANDIndex
-    add si, dx
-
     ; di - [i-1]
     mov di, si
     dec di
@@ -292,33 +352,61 @@ sort:
         xchg cx, dx
         mov word ptr [si], cx
         mov word ptr [di], dx
-
-
-    notSwap:
-        inc word ptr [startIndexToSort]
-        inc word ptr [startIndexToSort]
-        inc word ptr [startIndexToSort]
-        inc word ptr [startIndexToSort]
-
         add si, 2
         add di, 2
+        jmp innerSortLoop
+
+    notSwap:
+        add si, 4
+        add di, 4
 
         jmp innerSortLoop
 
     endOfInnerSortLoop:
-        pop ax
-        inc ax
-        inc ax
-        inc ax
-        inc ax
-
-        mov word ptr [startIndexToSort], ax
         jmp sort
 
 
 endSort:
+    mov si, offset arrayNumberANDIndex
+    
+printLoop:
+    cmp si, word ptr [indexOfArray]
+    je endOfProgram
+
+    mov di, si
+    add di, 4
+    cmp di, word ptr [indexOfArray]
+    jae notPrint0Dh0Ah 
+    
+    mov word ptr [toPrintODh0Ah], 1
+
+    notPrint0Dh0Ah:
+        push word ptr [si]
+        call printInt
+
+        mov dx, 20h
+        mov ah, 2h
+        int 21h
+        add si, 2
+        push word ptr [si]
+        call printInt
+
+        cmp word ptr [toPrintODh0Ah], 0
+        je skipPrinting
+            mov dl, 0Dh
+            int 21h
+            mov dl, 0Ah
+            int 21h
+            mov word ptr [toPrintODh0Ah], 0
+
+        skipPrinting:
+            add si, 2
+            jmp printLoop
+
+endOfProgram:
     mov ax, 4C00h
     int 21h
+
 
 end init
 
