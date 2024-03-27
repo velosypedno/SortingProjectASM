@@ -13,6 +13,7 @@ startIndexToSort dw 4
 innerIndexToSort dw 0
 innerIndexNeighborSell dw 0
 isSwapped db 1
+indexOfLine dw 0
 
 substring db 129 dup (0)
 substringLength dw 0
@@ -119,6 +120,8 @@ endOfLine:
     push word ptr [lineLength] ; fourth, length of line, let 10
     call countNumberOFSubstrings
     pop bx 
+    cmp bx, 0
+    je notAdd
 
     mov si, offset arrayNumberANDIndex
     mov ax, word ptr [indexOfArray]
@@ -128,14 +131,15 @@ endOfLine:
     inc si
     inc si
 
-    shr ax, 2
+    mov ax, word ptr [indexOfLine]
     mov word ptr [si], ax
-
+    
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
-
+    notAdd:
+    inc word ptr [indexOfLine]
     jmp prepareForReading
 
 incDX:
@@ -155,6 +159,8 @@ exitRead:
     push word ptr [lineLength] ; fourth, length of line, let 10
     call countNumberOFSubstrings
     pop bx 
+    cmp bx, 0
+    je notAddEnd
 
     mov si, offset arrayNumberANDIndex
     mov ax, word ptr [indexOfArray]
@@ -164,15 +170,15 @@ exitRead:
     inc si
     inc si
 
-    shr ax, 2
+    mov ax, word ptr [indexOfLine]
     mov word ptr [si], ax
 
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
     inc word ptr [indexOfArray]
-
-    jmp sort
+    notAddEnd:
+         jmp sort
     
 
 
@@ -373,13 +379,6 @@ printLoop:
     cmp si, word ptr [indexOfArray]
     je endOfProgram
 
-    mov di, si
-    add di, 4
-    cmp di, word ptr [indexOfArray]
-    jae notPrint0Dh0Ah 
-    
-    mov word ptr [toPrintODh0Ah], 1
-
     notPrint0Dh0Ah:
         push word ptr [si]
         call printInt
@@ -391,13 +390,12 @@ printLoop:
         push word ptr [si]
         call printInt
 
-        cmp word ptr [toPrintODh0Ah], 0
-        je skipPrinting
+     
             mov dl, 0Dh
             int 21h
             mov dl, 0Ah
             int 21h
-            mov word ptr [toPrintODh0Ah], 0
+     
 
         skipPrinting:
             add si, 2
